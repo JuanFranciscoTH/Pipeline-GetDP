@@ -51,18 +51,9 @@ def mumps_memory_gb(n_tets: int, arithmetic: str) -> float:
 
 
 def getdp_command(scfg: dict, args: list) -> list:
-    """Command line that runs GetDP with `args` in the project folder: inside WSL
-    (Windows with solver.use_wsl) or the native executable solver.getdp."""
+    """Command line that runs the GetDP executable solver.getdp (full path, or a
+    command on the PATH) with `args`, in the project folder."""
     getdp = str(scfg.get("getdp", "getdp"))
-    if os.name == "nt" and scfg.get("use_wsl", True):
-        wsl = shutil.which("wsl")
-        if not wsl:
-            raise SystemExit("solver.use_wsl is true but 'wsl' was not found (is WSL installed?)")
-        here = os.path.abspath(".")
-        wsl_dir = f"/mnt/{here[0].lower()}" + here[2:].replace("\\", "/")
-        inner = (f"ulimit -s unlimited 2>/dev/null; export OMP_STACKSIZE=1g; "
-                 f"cd '{wsl_dir}' && {getdp} {' '.join(args)}")
-        return [wsl, "-d", str(scfg.get("wsl_distro", "Ubuntu-24.04")), "--", "bash", "-lc", inner]
     exe = shutil.which(getdp) or (getdp if os.path.isfile(getdp) else None)
     if not exe:
         raise SystemExit(f"GetDP executable {getdp!r} not found (config.yaml -> solver.getdp)")
@@ -129,9 +120,8 @@ def write_data_pro(info, coil: dict, coil_center) -> None:
 
 
 def run_getdp(scfg: dict) -> None:
-    """Run GetDP in the project folder: inside WSL (Windows with solver.use_wsl)
-    or the native executable solver.getdp (Linux, or Windows without WSL).
-    The output is shown live and saved to getdp.log."""
+    """Run the GetDP executable solver.getdp in the project folder (Windows or
+    Linux). The output is shown live and saved to getdp.log."""
     cmd = getdp_command(scfg, [FORMULATION, "-msh", MESH, "-solve", "Dyn", "-v", "4"])
     log("$ " + " ".join(cmd))
     t0 = time.time()

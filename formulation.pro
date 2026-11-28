@@ -14,7 +14,13 @@
 //    * Air, coil and sigma = 0 rock are magneto-quasistatic (no medium term):
 //      valid while the domain is much smaller than the wavelength c/f (60 km at
 //      5 kHz).  There a tree (co-tree) gauge removes the gradient null-space of a;
-//      in the conducting rock the medium term does it.
+//      in the conducting rock the medium term does it.  The tree must NOT use the
+//      edges of the conducting rock, its boundary with the air included: a = 0 on
+//      those edges would fix the tangential E = -j w a on the rock surface and
+//      distort the eddy currents (error growing with sigma).  So the edges are
+//      split in two sets (ae: edges not touching DomainC, gauged; ae2: edges of
+//      DomainC, never gauged) and the tree is first completed on the outer
+//      boundary and on DomainC, then extended into the non-conducting region.
 //    * js0 = stranded coil current, N*I ampere-turns uniform over the tube section.
 //    * Only B = curl a is needed, so no electric scalar potential.
 //    * Truncation: a x n = 0 on the outer box (flux tangent to the boundary).
@@ -40,9 +46,10 @@ Function {
 
 Constraint {
   { Name MVP_Outer; Case { { Region Sur_Outer; Value 0.; } } }
-  // spanning tree of the edges in DomainGauge (started on Sur_Outer), a = 0 on it
+  // spanning tree of the edges in DomainGauge, completed first on Sur_Outer and on
+  // the conducting rock; a = 0 on its edges that do not touch DomainC (coef ae)
   { Name Gauge; Type Assign;
-    Case { { Region DomainGauge; SubRegion Sur_Outer; Value 0.; } } }
+    Case { { Region DomainGauge; SubRegion Region[{Sur_Outer, DomainC}]; Value 0.; } } }
 }
 
 Jacobian     { { Name Vol; Case { { Region All; Jacobian Vol; } } } }
@@ -54,12 +61,17 @@ Integration  { { Name I1;  Case { { Type Gauss; Case {
 FunctionSpace {
   { Name Hcurl_a; Type Form1;
     BasisFunction {
+      // edges that do not touch the conducting rock (the only ones gauged) ...
       { Name se; NameOfCoef ae; Function BF_Edge;
-        Support Domain; Entity EdgesOf[ All ]; }
+        Support Domain; Entity EdgesOf[ All, Not DomainC ]; }
+      // ... and the edges of the conducting rock, its surface included (never gauged)
+      { Name se2; NameOfCoef ae2; Function BF_Edge;
+        Support Domain; Entity EdgesOf[ DomainC ]; }
     }
     Constraint {
-      { NameOfCoef ae; EntityType EdgesOf; NameOfConstraint MVP_Outer; }
-      { NameOfCoef ae; EntityType EdgesOfTreeIn; EntitySubType StartingOn;
+      { NameOfCoef ae;  EntityType EdgesOf; NameOfConstraint MVP_Outer; }
+      { NameOfCoef ae2; EntityType EdgesOf; NameOfConstraint MVP_Outer; }
+      { NameOfCoef ae;  EntityType EdgesOfTreeIn; EntitySubType StartingOn;
         NameOfConstraint Gauge; }
     }
   }

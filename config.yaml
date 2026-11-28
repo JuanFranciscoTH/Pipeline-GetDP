@@ -34,10 +34,8 @@ mesh:                            # element sizes [m]; finer = more accurate, mor
   # near_zone and interface can be removed (delete them or set them to null)
 
 solver:
-  use_wsl: false                 # Windows: run GetDP inside WSL (ignored on Linux)
-  wsl_distro: Ubuntu-24.04       # WSL distribution with GetDP installed (Windows only)
-  getdp: C:/getdp/getdp.exe      # GetDP command: 'getdp' on the PATH (Linux / WSL), or
-                                 #   the full path to getdp.exe (Windows with use_wsl: false)
+  getdp: C:/getdp/getdp.exe      # full path to the GetDP executable (getdp.exe on Windows,
+                                 #   getdp on Linux), or just 'getdp' if it is on the PATH
 
 receiver:                        # RX coil used for the induced voltage and the SNR
   turns: 90
